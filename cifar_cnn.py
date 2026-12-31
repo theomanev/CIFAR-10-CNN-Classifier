@@ -107,7 +107,7 @@ class CifarDataset(Dataset):
 	def __len__(self):
 		"""
 		INPUT:
-		* nothing
+		 * nothing
 	
 		OUTPUT:
 		 * (int): the number of training examples across all batches
@@ -119,11 +119,11 @@ class CifarDataset(Dataset):
 	def __getitem__(self, idx):
 		"""
 		INPUT:
-		* idx (int): the index of the training example considered. Batches are contiguously placed next to one another, with indices 
+		 * idx (int): the index of the training example considered. Batches are contiguously placed next to one another, with indices 
 		  continuing between batches uninterrupted (ordering of batches is how you ordered them in __init__).
 	
 		OUTPUT:
-			* (Array[3, 1024], int): 3 RGB channels of a 32x32 image, with an integer label denoting its class 
+		 * (Array[3, 1024], int): 3 RGB channels of a 32x32 image, with an integer label denoting its class 
 		"""
 
 		# Initial batch searching
@@ -149,10 +149,10 @@ class CNN(nn.Module):
 	def __init__(self):
 		"""
 		INPUT:
-			* nothing
+		 * nothing
 		
 		OUTPUT:
-			* nothing
+		 * nothing
 		"""
 
 		super().__init__()
@@ -174,10 +174,10 @@ class CNN(nn.Module):
 	def forward(self, x):
 		"""
 		INPUT:
-			* x (Array[3, 1024]): an input image with three color channels for R, G, B
+		 * x (Array[3, 1024]): an input image with three color channels for R, G, B
 		
 		OUTPUT:
-			* y (Array[10]): the strength of each of class label in the current training example
+		 * y (Array[10]): the strength of each of class label in the current training example
 		"""
 
 		# Apply the convolutional layers (and pooling layers)
