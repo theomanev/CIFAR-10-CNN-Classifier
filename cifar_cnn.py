@@ -20,6 +20,28 @@ def unpickle(file):
         dict = pickle.load(fo, encoding = "bytes")
     return dict
 
+def test_model(model, testing_loader, device):
+	correct_examples = 0
+	total_examples   = testing_data.__len__()
+
+	# For computational convenience, disable gradient calculations when not training
+	with torch.no_grad():
+		for i, data in enumerate(testing_loader, start = 0):
+			# Grab the testing example and corresponding label
+			xi, yi = data
+
+			# Move the data to the GPU's VRAM
+			xi = xi.to(device)
+			yi = yi.to(device)
+
+			# Get the model prediction for the current example
+			oi    = model(xi)
+			ypred = torch.argmax(oi, dim = 1)
+
+			correct_examples += (ypred == yi).sum().item()
+
+	print(f'Model testing accuracy: {100 * correct_examples / total_examples} %')
+
 class CifarDataset(Dataset):
 	def __init__(self, batches, augment = False):
 		"""
@@ -175,12 +197,15 @@ class CNN(nn.Module):
 """INITIALIZE MODEL & DATA"""
 
 train_batches = []
-for j in range(1, 6):
+for j in range(1, 5):
     train_batches.append(unpickle(wds + f"data_batch_{j}"))
 
+# Save the last training set for validation: data should be shuffled already, but good to be careful!
+valid_batches = [unpickle(wds + "data_batch_5")]
 test_batches  = [unpickle(wds + "test_batch")]
 
 training_data = CifarDataset(train_batches, augment = True)
+valid_data    = CifarDataset(valid_batches) 
 testing_data  = CifarDataset(test_batches)
 
 metadata      = unpickle(wds + "batches.meta")
@@ -189,6 +214,7 @@ label_names   = metadata[b"label_names"]
 batch_size    = 100
 train_loader  = DataLoader(training_data, batch_size = batch_size, shuffle = True)
 test_loader   = DataLoader(testing_data,  batch_size = batch_size, shuffle = True)
+valid_loader  = DataLoader(valid_data,    batch_size = batch_size, shuffle = True)
 
 # Find a hardware accelerator to use
 device = current_accelerator().type if is_available() else "cpu"
@@ -200,7 +226,7 @@ model.to(device)
 
 # Use the multiclass logisitic regression loss
 loss_fn = nn.CrossEntropyLoss()
-optimizer = optim.SGD(model.parameters(), lr = 1e-2)
+optimizer = optim.SGD(model.parameters(), lr = 1e-2, weight_decay = 1e-2)
 
 # Create an inverse sqrt learning rate
 inverse_sqrt_lr = lambda x : 1 / math.sqrt(x + 1) 
@@ -242,25 +268,8 @@ for epoch in range(Nepochs):
 
 print("Training complete")
 
-"""TEST MODEL"""
+"""TEST MODEL WITH VALIDATION DATA"""
+test_model(model, valid_loader, device)
 
-correct_examples = 0
-total_examples   = testing_data.__len__()
-
-# For computational convenience, disable gradient calculations when not training
-with torch.no_grad():
-	for i, data in enumerate(test_loader, start = 0):
-		# Grab the testing example and corresponding label
-		xi, yi = data
-
-		# Move the data to the GPU's VRAM
-		xi = xi.to(device)
-		yi = yi.to(device)
-
-		# Get the model prediction for the current example
-		oi    = model(xi)
-		ypred = torch.argmax(oi, dim = 1)
-
-		correct_examples += (ypred == yi).sum().item()
-
-print(f'Model testing accuracy: {100 * correct_examples / total_examples} %')
+"""TEST MODEL WITH TESTING DATA"""
+test_model(model, test_loader, device)
